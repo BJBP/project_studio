@@ -440,5 +440,21 @@
   "moduleAdd.tab": "pestaña «{x}»",
   "moduleAdd.block": "bloque {x}",
   "moduleAdd.connector": "tipo de conexión «{x}»",
-  "connInstallConnector": "➕ Instalar un conector (.zip)"
+  "connInstallConnector": "➕ Instalar un conector (.zip)",
+  "blockSpeech": "Reconocimiento de voz",
+  "speechIntro": "Whisper pasa la voz a texto. Este equipo puede prestar su Whisper, más grande, a un edge: si este equipo se apaga, el edge usa el suyo sin hacer nada.",
+  "speechWhere": "Dónde se reconoce la voz del edge",
+  "speechWhereLaptop": "En este equipo, y en el edge si este no responde",
+  "speechWhereEdge": "Solo en el edge",
+  "speechHost": "Dirección del edge",
+  "speechModel": "Modelo de este equipo",
+  "speechModelOption": "{id} · ~{memory} GB · ~{seconds} s por frase",
+  "speechModelNote": "Más grande = entiende mejor, pero tarda más y ocupa más memoria. Los tiempos son aproximados.",
+  "speechSave": "Guardar",
+  "speechSaving": "Guardando…",
+  "speechLoadError": "No responde el Estudio. Recarga la página.",
+  "speechState.on": "Conectado: el edge usa este equipo",
+  "speechState.connecting": "Conectando…",
+  "speechState.error": "Sin conexión",
+  "speechState.off": "Solo el edge"
 }

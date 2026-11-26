@@ -1,5 +1,10 @@
 # Backlog
 
+- **Reconocimiento de voz** (bloque en Aparatos, módulo `reconocimiento`): los tiempos de cada modelo son
+  aproximados (`stack/domotica-voz/whisper_models.json`); medirlos en este equipo con un botón «Probar con una frase».
+  Sin probar desde la pantalla: cambiar el modelo (reinicia Whisper y baja el modelo nuevo, hasta ~1,7 GB). El servicio
+  `setup` falla si Ollama está apagado y entonces el Estudio no arranca con el lanzador: hacer que se salte Ollama.
+
 - **Administrador de la pantalla de la placa y pantalla virtual**: plan propuesto, pendiente de aprobar, en
   `docs/planes/pantalla_placa.md`.
 

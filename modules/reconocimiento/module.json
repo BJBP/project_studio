@@ -1,0 +1,21 @@
+{
+  "id": "reconocimiento",
+  "name": "Reconocimiento de voz",
+  "version": "1.0.0",
+  "license": "MIT",
+  "icon": "🎙",
+  "order": 66,
+  "requires": [
+    "aparatos"
+  ],
+  "description": "Bloque en Aparatos: elige el modelo de Whisper de este equipo y préstalo a un edge por un túnel SSH.",
+  "adds": {
+    "blocks": [
+      {
+        "tab": "aparatos",
+        "entry": "js/blocks/speech-block.js",
+        "export": "createSpeechBlock"
+      }
+    ]
+  }
+}

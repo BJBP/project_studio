@@ -1,0 +1,10 @@
+{
+  "_comment": "Whisper models the Studio offers (faster-whisper names). Memory and seconds per phrase are approximate, on a recent laptop CPU; adding one = adding an entry.",
+  "models": [
+    {"id": "tiny-int8", "memory_mb": 150, "seconds": 0.3, "quality": 1},
+    {"id": "base-int8", "memory_mb": 250, "seconds": 0.6, "quality": 2},
+    {"id": "small-int8", "memory_mb": 600, "seconds": 1.2, "quality": 3},
+    {"id": "medium-int8", "memory_mb": 1500, "seconds": 3, "quality": 4},
+    {"id": "turbo", "memory_mb": 1700, "seconds": 2.5, "quality": 5}
+  ]
+}

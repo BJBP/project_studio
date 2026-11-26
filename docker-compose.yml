@@ -72,6 +72,22 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  # Lends this computer's Whisper to an edge through SSH while <data>/voice_link/edge_whisper.json says enabled.
+  whisper-tunnel:
+    build: stack/whisper-tunnel
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ${STUDIO_DATA_DIR:-../project_studio_data}/voice_link
+        target: /link
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${STUDIO_SECRETS_DIR:-~/.agents/secrets/project_studio}
+        target: /secrets
+        read_only: true
+        bind: { create_host_path: false }
+    mem_limit: 32m
+
   # Lets the Studio restart (or stop) a container and nothing more: no listing, creating, images, volumes or exec.
   docker-proxy:
     image: tecnativa/docker-socket-proxy:v0.5.0

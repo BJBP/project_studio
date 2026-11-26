@@ -19,7 +19,8 @@ from serve_board import (add_to_ha, board_status, cable_status, connect, flash_s
                          start_flash, stop_cable, sync_names)
 from serve_firmware import build_status, start_build
 from serve_models import list_models, set_model
-from serve_wake import import_word, list_words, set_word
+from serve_voice_link import get_link, set_link
+from serve_wake import import_word, list_words, restart_container, set_word
 from studio.presentation.api import PREFIX as STUDIO_PREFIX, route as studio_route
 from studio.presentation.wiring import build_repo, default_data_dir
 
@@ -30,6 +31,7 @@ SECRETS_FILE = Path(os.environ.get("STUDIO_SECRETS", Path.home() / ".agents" / "
 
 MAX_SPEAK_CHARS = 600
 WAKE_WORDS_DIR = default_data_dir() / "wake_words"  # own trained words; the voice stack mounts the same folder
+VOICE_LINK_DIR = default_data_dir() / "voice_link"  # Whisper model and edge tunnel; the voice stack mounts it too
 
 
 def server_ha_url() -> str:
@@ -90,6 +92,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
         if self.path.startswith(STUDIO_PREFIX):
             self.send_json(*studio_route(self.server.repo, "GET", self.path))
             return
+        if self.path == "/api/voice-link":
+            self.send_json(*get_link(VOICE_LINK_DIR))
+            return
         if self.path == "/api/wake-words":
             self.send_json(*list_words(SECRETS_FILE.parent, WAKE_WORDS_DIR))
             return
@@ -128,6 +133,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self.send_json(*set_model(SECRETS_FILE.parent, str(data.get("provider", "")), str(data.get("model", ""))))
         elif self.path == "/api/wake-word":
             self.send_json(*set_word(SECRETS_FILE.parent, WAKE_WORDS_DIR, str(data.get("word", ""))))
+        elif self.path == "/api/voice-link":
+            self.send_json(*set_link(VOICE_LINK_DIR, data, restart_container))
         elif self.path == "/api/wake-word/import":
             self.send_json(*import_word(WAKE_WORDS_DIR, str(data.get("config", "")), str(data.get("model", ""))))
         elif self.path == "/api/speak":

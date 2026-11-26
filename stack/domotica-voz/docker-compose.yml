@@ -28,8 +28,11 @@ services:
   whisper:
     image: rhasspy/wyoming-whisper:latest
     restart: unless-stopped
-    command: --model ${WHISPER_MODEL:-small-int8} --language ${VOICE_LANGUAGE:-es}
+    # The model chosen in the Studio (voice_link/whisper_model) wins over WHISPER_MODEL; a restart applies it.
+    entrypoint: ["bash", "-c", "m=$$(cat /link/whisper_model 2>/dev/null); exec bash docker_run.sh --model \"$${m:-$$DEFAULT_MODEL}\" --language \"$$VOICE_LANGUAGE\""]
     environment:
+      DEFAULT_MODEL: ${WHISPER_MODEL:-small-int8}
+      VOICE_LANGUAGE: ${VOICE_LANGUAGE:-es}
       # Biases recognition toward the names of devices and areas exposed in Home Assistant ("apaga el foco").
       # The token comes from a file (empty until setup fills it = no biasing); restart whisper after the first setup.
       WYO_WHISPER_HASS_TOKEN_FILE: /run/secrets/ha_token
@@ -39,6 +42,11 @@ services:
       - type: bind  # created first by setup/ensure_host_paths.py
         source: ${STUDIO_SECRETS_DIR:-~/.agents/secrets/project_studio}/ha_token
         target: /run/secrets/ha_token
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind  # created first by setup/ensure_host_paths.py
+        source: ${VOICE_LINK_DIR:-../../../project_studio_data/voice_link}
+        target: /link
         read_only: true
         bind: { create_host_path: false }
 
