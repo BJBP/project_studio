@@ -89,9 +89,11 @@ export function createAssistantScreen({ live, session, t, storage, wakeWord } = 
     const status = live.status ?? 'idle';
     parts.circle.dataset.state = status;
     parts.icon.textContent = statusIcon(status);
+    // The status text may itself carry {word} (e.g. "Esperando «{word}»…"): fill it too.
+    const state = t(STATUS_KEYS[status] ?? 'statusIdle').replace('{word}', word());
     parts.hint.textContent = t('assistantHint')
       .replace('{word}', word())
-      .replace('{status}', t(STATUS_KEYS[status] ?? 'statusIdle'));
+      .replace('{status}', state);
   }
 
   function paintSubtitles(parts) {
