@@ -81,3 +81,13 @@ def test_token_file_is_created_empty_and_never_overwritten(tmp_path):
     token.write_text("abc", encoding="utf-8")
     hp.ensure_token_file(tmp_path)
     assert token.read_text(encoding="utf-8") == "abc"
+
+
+def test_init_service_gives_a_container_path_for_every_host_path():
+    # Without it the script falls back to a host-relative default that does not exist in the container
+    # (E_INIT: Permission denied on /project_studio_data when voice_link was added).
+    script = (Path(hp.__file__)).read_text(encoding="utf-8")
+    names = set(re.findall(r'host_path\("([A-Z_]+)"', script))
+    compose = (Path(__file__).resolve().parents[2] / "docker-compose.yml").read_text(encoding="utf-8")
+    init = compose.split("\n  init:", 1)[1].split("\n  setup:", 1)[0]
+    assert names and all(f"{name}:" in init for name in names), names - set(re.findall(r"([A-Z_]+):", init))

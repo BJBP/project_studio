@@ -43,6 +43,7 @@ services:
       <<: *studio_env
       ESPHOME_SECRETS: /secrets/esphome_secrets.yaml
       WAKE_WORDS_DIR: /data/wake_words
+      VOICE_LINK_DIR: /data/voice_link
       STUDIO_DATA_DIR: /data
       STUDIO_SECRETS_DIR: /secrets
     command: ["python", "stack/domotica-voz/setup/ensure_host_paths.py"]
