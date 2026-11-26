@@ -29,6 +29,7 @@ x-studio: &studio
     STUDIO_DATA: /data
     STUDIO_SECRETS: /secrets
     HA_URL: http://homeassistant:8123
+    PAGE_HA: ${PAGE_HA:-}  # optional: another Home Assistant for the page (file in the secrets folder)
     OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
     OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
 

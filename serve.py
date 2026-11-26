@@ -57,7 +57,14 @@ def build_config() -> dict:
         "error": None,
         "aiProviders": public_providers(SECRETS_FILE.parent),
     }
-    if SECRETS_FILE.exists():
+    # PAGE_HA: the page talks to another Home Assistant (e.g. an edge's), from <secrets>/<PAGE_HA> = {"url", "token"}.
+    page_ha = SECRETS_FILE.parent / os.environ["PAGE_HA"] if os.environ.get("PAGE_HA") else None
+    if page_ha and page_ha.exists():
+        other = json.loads(page_ha.read_text(encoding="utf-8"))
+        config["haUrl"], config["haToken"] = other["url"], other["token"]
+    elif page_ha:
+        config["error"] = f"E_NO_PAGE_HA: no existe {page_ha.name} en la carpeta de secretos (PAGE_HA)."
+    elif SECRETS_FILE.exists():
         config["haToken"] = json.loads(SECRETS_FILE.read_text(encoding="utf-8")).get("token")
     else:
         config["error"] = "E_NO_TOKEN: falta configurar Home Assistant. Abre iniciar_estudio.bat otra vez."
