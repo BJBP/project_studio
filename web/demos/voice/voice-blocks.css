@@ -203,9 +203,10 @@
   position: relative;
   margin: 4px 0 0;
   font-size: clamp(0.95rem, 2.6vw, 1.5rem);
-  text-transform: capitalize;
+  /* only the first letter: «Jueves, 26 de noviembre», not «De Noviembre» */
   opacity: 0.85;
 }
+.assistant-date::first-letter { text-transform: uppercase; }
 .assistant-subtitle {
   position: relative;
   margin: 0 auto;
