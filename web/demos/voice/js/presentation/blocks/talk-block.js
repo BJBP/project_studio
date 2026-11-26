@@ -3,6 +3,7 @@
 // «Activar por voz» keeps the mic open: saying the wake word starts each order, no button needed.
 // The wake word is picked (or imported from a trainer) in the same block.
 import { renderWakeWordPicker } from './wake-word-picker.js';
+import { createTalkVoiceButton } from './talk-voice-button.js';
 
 export function createTalkBlock({ live, t, session, speaker, wakeWords }) {
   let unsubscribe = null;
@@ -19,6 +20,7 @@ export function createTalkBlock({ live, t, session, speaker, wakeWords }) {
     listening: t('statusListening'),
     thinking: t('statusThinking'),
     speaking: t('statusSpeaking'),
+    reconnecting: t('statusReconnecting'),
   }[key] ?? t('statusIdle'));
 
   function beginHold() {
@@ -72,20 +74,12 @@ export function createTalkBlock({ live, t, session, speaker, wakeWords }) {
       });
       hold.addEventListener('contextmenu', (event) => event.preventDefault());
 
-      const voice = document.createElement('button');
-      voice.type = 'button';
-      voice.className = 'blocks-button talk-voice';
+      const voiceControl = createTalkVoiceButton({ t, session, live, wakeWords, storage: globalThis.localStorage });
+      const voice = voiceControl.button;
       const showVoice = () => {
-        const on = Boolean(session?.isHandsFree?.());
-        voice.setAttribute('aria-pressed', String(on));
-        voice.textContent = on ? t('handsFreeOff') : t('handsFreeOn');
+        const on = voiceControl.sync();
         hold.disabled = on; // while hands-free listens the hold button would start a second run
       };
-      voice.addEventListener('click', () => {
-        if (session?.isHandsFree?.()) session.stopHandsFree();
-        else session?.startHandsFree?.();
-        showVoice();
-      });
       showVoice();
 
       const meter = document.createElement('div');
@@ -117,7 +111,8 @@ export function createTalkBlock({ live, t, session, speaker, wakeWords }) {
       let picker = wakeWords ? renderWakeWordPicker({ t, wakeWords }) : null;
       const wakeKey = () => JSON.stringify([wakeWords?.state.words.length, wakeWords?.state.current, wakeWords?.state.busy, wakeWords?.state.message]);
       let shownWake = wakeKey();
-      container.append(brainLine, ...(picker ? [picker] : []), voice, hold, meter, statusLine, errorLine);
+      container.append(brainLine, ...(picker ? [picker] : []), voice, voiceControl.hint, hold, meter, statusLine, errorLine);
+      voiceControl.startAuto();
 
       if (options.showTextInput !== false) {
         const label = document.createElement('label');
@@ -174,6 +169,7 @@ export function createTalkBlock({ live, t, session, speaker, wakeWords }) {
       unsubscribeLevel?.();
       unsubscribe = null;
       unsubscribeLevel = null;
+      voiceControl.destroy();
     },
   };
 }

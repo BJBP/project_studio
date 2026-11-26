@@ -5,6 +5,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAssistantSession } from '../../web/demos/voice/js/application/assistant-session.js';
 
+// A controllable clock so the reconnect backoff can be tested without real waits.
+function createFakeClock() {
+  let now = 0;
+  let seq = 1;
+  const pending = new Map();
+  return {
+    setTimeout(fn, ms) { const id = seq; seq += 1; pending.set(id, { fn, at: now + ms }); return id; },
+    clearTimeout(id) { pending.delete(id); },
+    advance(ms) {
+      now += ms;
+      for (let guard = 0; guard < 1000; guard += 1) {
+        const due = [...pending.entries()].filter(([, t]) => t.at <= now).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!due) break;
+        pending.delete(due[0]);
+        due[1].fn();
+      }
+    },
+    pendingCount: () => pending.size,
+  };
+}
+
 function createFakes() {
   const played = [];
   const statuses = [];
@@ -107,13 +128,14 @@ test('hands-free waits for the wake word, answers and waits again', async () => 
   assert.equal(runs.length, 2);
 });
 
-test('hands-free restarts after a wake word timeout and stops on a real error', async () => {
+test('hands-free restarts after a wake word timeout and keeps listening after a real error', async () => {
   const fakes = createFakes();
+  const clock = createFakeClock();
   const runs = [];
   let micStopped = 0;
   fakes.mic.stop = () => { micStopped += 1; };
   fakes.assist.startAudio = (handlers) => { runs.push(handlers); return { sendChunk() {}, end() {} }; };
-  const session = createAssistantSession(fakes);
+  const session = createAssistantSession({ ...fakes, timers: clock });
 
   await session.startHandsFree();
   runs[0].onError({ code: 'wake-word-timeout', message: 'timeout' });
@@ -121,10 +143,92 @@ test('hands-free restarts after a wake word timeout and stops on a real error', 
   assert.equal(runs.length, 2);
   assert.equal(fakes.errors.length, 0);
 
+  // A real error no longer stops the mic: it reports and schedules a reopen.
   runs[1].onError({ code: 'E_HA_DOWN', message: 'sin conexión' });
   assert.equal(fakes.errors[0].code, 'E_HA_DOWN');
-  assert.equal(fakes.statuses.at(-1), 'idle');
+  assert.equal(fakes.statuses.at(-1), 'reconnecting');
+  assert.equal(micStopped, 0);
+  assert.equal(runs.length, 2, 'the reopen waits for the backoff');
+
+  clock.advance(2000); // first retry after 2 s
+  assert.equal(runs.length, 3);
+  assert.equal(fakes.statuses.at(-1), 'waiting');
+
+  session.stopHandsFree(); // the user turns it off: mic stops once
   assert.equal(micStopped, 1);
   session.stopHandsFree(); // already stopped: no second mic stop
   assert.equal(micStopped, 1);
+});
+
+test('hands-free reconnect backoff grows 2s, 4s, 8s… and resets after a good run', async () => {
+  const fakes = createFakes();
+  const clock = createFakeClock();
+  const runs = [];
+  fakes.assist.startAudio = (handlers) => { runs.push(handlers); return { sendChunk() {}, end() {} }; };
+  const session = createAssistantSession({ ...fakes, timers: clock });
+
+  await session.startHandsFree();
+  assert.equal(runs.length, 1);
+
+  // Three failures in a row: the wait doubles each time (2, 4, 8).
+  runs[0].onError({ code: 'E_HA_DOWN', message: 'x' });
+  clock.advance(1999); assert.equal(runs.length, 1, 'not yet at 2 s');
+  clock.advance(1); assert.equal(runs.length, 2, 'reopened at 2 s');
+
+  runs[1].onError({ code: 'E_HA_DOWN', message: 'x' });
+  clock.advance(3999); assert.equal(runs.length, 2, 'not yet at 4 s');
+  clock.advance(1); assert.equal(runs.length, 3, 'reopened at 4 s');
+
+  runs[2].onError({ code: 'E_HA_DOWN', message: 'x' });
+  clock.advance(7999); assert.equal(runs.length, 3, 'not yet at 8 s');
+  clock.advance(1); assert.equal(runs.length, 4, 'reopened at 8 s');
+
+  // A run that reaches the wake word resets the backoff to 2 s.
+  runs[3].onWake();
+  runs[3].onError({ code: 'E_HA_DOWN', message: 'x' });
+  clock.advance(1999); assert.equal(runs.length, 4, 'backoff reset: not yet at 2 s');
+  clock.advance(1); assert.equal(runs.length, 5, 'reopened at 2 s again');
+
+  session.stopHandsFree();
+});
+
+test('hands-free backoff caps at 30 s', async () => {
+  const fakes = createFakes();
+  const clock = createFakeClock();
+  const runs = [];
+  fakes.assist.startAudio = (handlers) => { runs.push(handlers); return { sendChunk() {}, end() {} }; };
+  const session = createAssistantSession({ ...fakes, timers: clock });
+  await session.startHandsFree();
+
+  // Fail repeatedly; the wait grows 2,4,8,16,30,30…
+  const waits = [];
+  for (let i = 0; i < 8; i += 1) {
+    const before = runs.length;
+    runs[runs.length - 1].onError({ code: 'E_HA_DOWN', message: 'x' });
+    // find the scheduled delay by advancing in 1 s steps until it reopens
+    let elapsed = 0;
+    while (runs.length === before && elapsed < 31000) { clock.advance(1000); elapsed += 1000; }
+    waits.push(elapsed);
+  }
+  assert.deepEqual(waits.slice(0, 6), [2000, 4000, 8000, 16000, 30000, 30000]);
+  session.stopHandsFree();
+});
+
+test('stopHandsFree cancels a pending reconnect', async () => {
+  const fakes = createFakes();
+  const clock = createFakeClock();
+  const runs = [];
+  fakes.assist.startAudio = (handlers) => { runs.push(handlers); return { sendChunk() {}, end() {} }; };
+  const session = createAssistantSession({ ...fakes, timers: clock });
+
+  await session.startHandsFree();
+  runs[0].onError({ code: 'E_HA_DOWN', message: 'x' });
+  assert.equal(clock.pendingCount(), 1, 'a reconnect is scheduled');
+
+  session.stopHandsFree();
+  assert.equal(clock.pendingCount(), 0, 'stopHandsFree cancels the timer');
+
+  clock.advance(30000);
+  assert.equal(runs.length, 1, 'no reopen after the user turned it off');
+  assert.equal(fakes.statuses.at(-1), 'idle');
 });
