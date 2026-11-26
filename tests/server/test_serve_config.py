@@ -30,3 +30,13 @@ def test_page_talks_to_another_home_assistant_with_page_ha(monkeypatch, tmp_path
     assert serve.build_config()["error"].startswith("E_NO_PAGE_HA")
     monkeypatch.delenv("PAGE_HA")
     assert serve.build_config()["haToken"] == "studio"
+
+
+def test_audio_is_fetched_from_the_page_home_assistant(monkeypatch, tmp_path):
+    (tmp_path / "ha_edge.json").write_text('{"url": "http://192.0.2.10:8123/", "token": "edge"}', encoding="utf-8")
+    monkeypatch.setattr(serve, "SECRETS_FILE", tmp_path / "ha.json")
+    monkeypatch.setenv("HA_URL", "http://homeassistant:8123")
+    monkeypatch.setenv("PAGE_HA", "ha_edge.json")
+    assert serve.server_ha_url() == "http://192.0.2.10:8123"
+    monkeypatch.delenv("PAGE_HA")
+    assert serve.server_ha_url() == "http://homeassistant:8123"

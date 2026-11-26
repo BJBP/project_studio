@@ -32,12 +32,20 @@ MAX_SPEAK_CHARS = 600
 WAKE_WORDS_DIR = default_data_dir() / "wake_words"  # own trained words; the voice stack mounts the same folder
 
 
+def server_ha_url() -> str:
+    """Address this server reaches Home Assistant at: the PAGE_HA one when set, so its audio links resolve there."""
+    page_ha = SECRETS_FILE.parent / os.environ["PAGE_HA"] if os.environ.get("PAGE_HA") else None
+    if page_ha and page_ha.exists():
+        return json.loads(page_ha.read_text(encoding="utf-8"))["url"].rstrip("/")
+    return os.environ.get("HA_URL", "http://127.0.0.1:8123")
+
+
 def speak(text: str) -> tuple[int, dict]:
     """Piper (through Home Assistant) reads a text aloud; returns the relative audio path the page plays."""
     token = build_config()["haToken"]
     if not token or not text.strip():
         return 400, {"code": "E_SPEAK", "message": "Sin texto o sin Home Assistant configurado."}
-    request = urllib.request.Request(os.environ.get("HA_URL", "http://127.0.0.1:8123") + "/api/tts_get_url",
+    request = urllib.request.Request(server_ha_url() + "/api/tts_get_url",
                                      data=json.dumps({"engine_id": "tts.piper", "message": text}).encode("utf-8"),
                                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
     try:
@@ -168,7 +176,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
     def proxy_tts(self):
         """Relays HA's spoken answers so the page plays them same-origin (HA sends no CORS headers)."""
-        url = os.environ.get("HA_URL", "http://127.0.0.1:8123") + self.path
+        url = server_ha_url() + self.path
         try:
             with urllib.request.urlopen(url, timeout=30) as reply:
                 body, kind = reply.read(), reply.headers.get("Content-Type", "audio/mpeg")
