@@ -460,5 +460,14 @@
   "speechState.on": "Conectado: el edge usa este equipo",
   "speechState.connecting": "Conectando…",
   "speechState.error": "Sin conexión",
-  "speechState.off": "Solo el edge"
+  "speechState.off": "Solo el edge",
+  "blockAssistantScreen": "Pantalla asistente",
+  "assistantScreenTitle": "Pantalla del asistente",
+  "assistantHint": "Di «{word}» · {status}",
+  "assistantExpand": "Pantalla completa",
+  "assistantClose": "Cerrar",
+  "assistantBackground": "Imagen de fondo",
+  "assistantBackgroundHelp": "URL de la imagen (vacío = degradado oscuro)",
+  "assistantSave": "Guardar",
+  "assistantCancel": "Cancelar"
 }

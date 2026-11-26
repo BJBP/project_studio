@@ -105,6 +105,7 @@ async function main() {
   wakeWords.load().catch((error) => console.warn('voice demo: no se pudieron leer las palabras', error));
 
   const simulator = virtualDevice ? createSimulator({ catalog, virtualDevice }) : null;
+  const storage = createStorage(`studio.voice.layout.${CATALOG_NAME}`);
   const blocks = createDemoBlocks({ live, t, session, speaker, brainChoice, catalog, virtualDevice, simulator, assist, wakeWords });
 
   mountBlocks(document.getElementById('blocks-root'), {
@@ -113,7 +114,7 @@ async function main() {
       { id: 'main', title: t('columnMain') },
       { id: 'side', title: t('columnSide') },
     ],
-    storage: createStorage(`studio.voice.layout.${CATALOG_NAME}`),
+    storage,
     t: localeTable,
   });
 

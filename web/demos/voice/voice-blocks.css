@@ -151,3 +151,139 @@
 
 /* Camera block */
 .camera-video { width: 100%; max-height: 240px; background: #000; border-radius: 8px; object-fit: cover; }
+
+/* Assistant screen: a full-screen layer, like a smart speaker with a display. */
+.assistant-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px clamp(16px, 5vw, 64px) 28px;
+  text-align: center;
+  color: #f4f7fb;
+  background: radial-gradient(circle at 50% 20%, #2a3547, #0d1219 70%);
+  overflow: hidden;
+}
+.assistant-screen[hidden] { display: none; }
+.assistant-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+.assistant-bar {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.assistant-icon-button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  color: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.assistant-clock {
+  position: relative;
+  margin: 0;
+  font-size: clamp(2.6rem, 9vw, 5.5rem);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.assistant-date {
+  position: relative;
+  margin: 4px 0 0;
+  font-size: clamp(0.95rem, 2.6vw, 1.5rem);
+  text-transform: capitalize;
+  opacity: 0.85;
+}
+.assistant-subtitle {
+  position: relative;
+  margin: 0 auto;
+  max-width: 46ch;
+  font-size: clamp(1.1rem, 3.2vw, 2rem);
+  line-height: 1.3;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+.assistant-screen.has-subtitles .assistant-subtitle { opacity: 1; }
+.assistant-subtitle-answer { opacity: 0; color: #cfe3ff; }
+.assistant-screen.has-subtitles .assistant-subtitle-answer { opacity: 0.95; }
+.assistant-circle {
+  position: relative;
+  align-self: center;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: clamp(96px, 22vw, 190px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  background: rgb(255 255 255 / 0.08);
+  font-size: clamp(2rem, 6vw, 3.4rem);
+}
+.assistant-circle[data-state="listening"] {
+  border-color: #f87171;
+  animation: assistant-pulse 1.4s ease-in-out infinite;
+}
+.assistant-circle[data-state="thinking"] { border-color: #fbbf24; }
+.assistant-circle[data-state="speaking"] { border-color: #60a5fa; }
+.assistant-circle[data-state="reconnecting"] { border-color: #fbbf24; opacity: 0.7; }
+@keyframes assistant-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(248 113 113 / 0.55); }
+  50% { box-shadow: 0 0 0 18px rgb(248 113 113 / 0); }
+}
+.assistant-hint {
+  position: relative;
+  margin: 10px 0 0;
+  font-size: clamp(0.85rem, 2.2vw, 1.1rem);
+  opacity: 0.8;
+}
+.assistant-error {
+  position: relative;
+  margin: 6px 0 0;
+  color: #fca5a5;
+  font-size: 0.95rem;
+}
+.assistant-settings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 10px;
+  width: min(420px, 88vw);
+  padding: 18px;
+  border-radius: 12px;
+  background: #1a2230;
+  color: #e5e9f0;
+  text-align: left;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+.assistant-settings h2 { margin: 0; font-size: 1.05rem; }
+.assistant-settings-label { display: grid; gap: 6px; font-size: 0.85rem; }
+.assistant-settings-input {
+  padding: 8px;
+  border: 1px solid #333c4a;
+  border-radius: 8px;
+  background: #0f141b;
+  color: inherit;
+}
+.assistant-settings-row { display: flex; justify-content: flex-end; gap: 8px; }
+.assistant-open { width: 100%; }
+
+/* Phone: the clock on top, the circle at the bottom. */
+@media (max-width: 520px) {
+  .assistant-screen { padding-bottom: 20px; }
+  .assistant-circle { align-self: end; }
+  .assistant-subtitle { font-size: 1.05rem; }
+}

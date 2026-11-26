@@ -8,6 +8,7 @@ import { createConversationBlock } from './conversation-block.js';
 import { createDevicesBlock } from './devices-block.js';
 import { createModesBlock } from './modes-block.js';
 import { createCameraBlock } from './camera-block.js';
+import { createAssistantButtonBlock } from './assistant-button-block.js';
 
 // A catalog may list the blocks shown at first ("blocks": ["devices", "modes"]); the rest stay in «+ Añadir bloque».
 export function createDemoBlocks(ctx) {
@@ -21,6 +22,7 @@ export function createDemoBlocks(ctx) {
     createCameraBlock(ctx),
     createConversationBlock(ctx),
     createDevicesBlock(ctx),
+    createAssistantButtonBlock(ctx),
   ];
   return shown ? blocks.map((block) => ({ ...block, defaultVisible: shown.includes(block.id) })) : blocks;
 }
