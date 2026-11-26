@@ -7,6 +7,7 @@ import { createTalkVoiceButton } from './talk-voice-button.js';
 
 export function createTalkBlock({ live, t, session, speaker, wakeWords }) {
   let unsubscribe = null;
+  let voiceControl = null; // created in render, released in destroy
   let unsubscribeLevel = null;
   const dbToPercent = (db) => {
     const value = Number(db);
@@ -74,7 +75,7 @@ export function createTalkBlock({ live, t, session, speaker, wakeWords }) {
       });
       hold.addEventListener('contextmenu', (event) => event.preventDefault());
 
-      const voiceControl = createTalkVoiceButton({ t, session, live, wakeWords, storage: globalThis.localStorage });
+      voiceControl = createTalkVoiceButton({ t, session, live, wakeWords, storage: globalThis.localStorage });
       const voice = voiceControl.button;
       const showVoice = () => {
         const on = voiceControl.sync();
@@ -169,7 +170,8 @@ export function createTalkBlock({ live, t, session, speaker, wakeWords }) {
       unsubscribeLevel?.();
       unsubscribe = null;
       unsubscribeLevel = null;
-      voiceControl.destroy();
+      voiceControl?.destroy();
+      voiceControl = null;
     },
   };
 }
